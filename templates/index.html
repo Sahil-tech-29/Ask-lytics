@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ask-lytics — Natural Language Data Analyst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- ── Toast ─────────────────────────────────────────────────────────────── -->
+<div id="toast" class="toast" aria-live="polite"></div>
+
+<!-- ── Upload overlay ────────────────────────────────────────────────────── -->
+<div id="upload-overlay" class="upload-overlay" style="display:none">
+  <div class="upload-card">
+    <div class="upload-spinner"></div>
+    <h3 id="upload-filename">Processing…</h3>
+    <p>Parsing and loading into database</p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+  </div>
+</div>
+
+<!-- ── Shell ─────────────────────────────────────────────────────────────── -->
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <span class="brand-name">Ask-lytics</span>
+      </div>
+      <button class="icon-btn" id="sidebar-close" onclick="closeSidebar()" title="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Nav pages -->
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-page="chat" onclick="switchPage('chat', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Ask Questions
+      </button>
+      <button class="nav-item" data-page="datasets" onclick="switchPage('datasets', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        Datasets
+      </button>
+      <button class="nav-item" data-page="history" onclick="switchPage('history', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </button>
+      <button class="nav-item" data-page="samples" onclick="switchPage('samples', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Sample Data
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="llm-badge">
+        <span class="llm-dot"></span>
+        <span>Groq · LLaMA 3 70B</span>
+      </div>
+      <button class="icon-btn theme-toggle" onclick="toggleTheme()" title="Toggle theme" id="theme-btn">
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main-wrap">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="icon-btn hamburger" onclick="openSidebar()" title="Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-page-title" id="topbar-title">Ask Questions</span>
+      <div class="topbar-right">
+        <label class="upload-pill" for="file-input">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload
+        </label>
+        <input type="file" id="file-input" accept=".csv,.xlsx,.xls" style="display:none"/>
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── PAGE: Chat ─────────────────────────────────────────────────────── -->
+    <div class="page active" id="page-chat">
+      <div class="chat-feed" id="chat-feed">
+        <!-- Welcome -->
+        <div class="welcome-state" id="welcome">
+          <div class="welcome-glyph">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <h1>Ask anything about your data</h1>
+          <p>Upload a CSV or Excel file, then ask in plain English.<br/>Ask-lytics writes SQL, runs it, and charts the results instantly.</p>
+          <div class="welcome-cards">
+            <div class="wcard">
+              <div class="wcard-num">01</div>
+              <div class="wcard-text">Upload a CSV or Excel file via the button above</div>
+            </div>
+            <div class="wcard">
+              <div class="wcard-num">02</div>
+              <div class="wcard-text">Type any question in plain English below</div>
+            </div>
+            <div class="wcard">
+              <div class="wcard-num">03</div>
+              <div class="wcard-text">Get SQL + interactive chart + data table</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Query bar pinned to bottom -->
+      <div class="querybar-wrap">
+        <div class="hints-row" id="query-hints"></div>
+        <div class="querybar">
+          <textarea
+            id="query-input"
+            placeholder='e.g. "Top 5 products by sales" or "Show monthly trend"'
+            rows="1"
+            oninput="autoResize(this)"
+            onkeydown="handleKey(event)"
+          ></textarea>
+          <button id="send-btn" onclick="submitQuery()" title="Run (Enter)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div class="querybar-hint">Enter to send · Shift+Enter for new line</div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: Datasets ─────────────────────────────────────────────────── -->
+    <div class="page" id="page-datasets">
+      <div class="page-inner">
+        <div class="page-header">
+          <h2>Datasets</h2>
+          <label class="btn-primary" for="file-input2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload file
+          </label>
+          <input type="file" id="file-input2" accept=".csv,.xlsx,.xls" style="display:none"/>
+        </div>
+        <div id="datasets-grid" class="datasets-grid"></div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: History ──────────────────────────────────────────────────── -->
+    <div class="page" id="page-history">
+      <div class="page-inner">
+        <div class="page-header">
+          <h2>Query History</h2>
+        </div>
+        <div id="history-table-wrap" class="history-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- ── PAGE: Samples ──────────────────────────────────────────────────── -->
+    <div class="page" id="page-samples">
+      <div class="page-inner">
+        <div class="page-header">
+          <h2>Sample Datasets</h2>
+          <span class="page-sub">Download any dataset, upload it, and start asking questions.</span>
+        </div>
+        <div id="samples-grid" class="samples-grid"></div>
+      </div>
+    </div>
+
+  </div><!-- /main-wrap -->
+</div><!-- /shell -->
+
+<!-- Sidebar overlay for mobile -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
